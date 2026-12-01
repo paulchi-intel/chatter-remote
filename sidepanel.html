@@ -1658,6 +1658,7 @@
     @media (prefers-reduced-motion: reduce) {
       .message.assistant.streaming .answer:not(:empty)::after, .reasoning.live > summary::after { animation: none; }
     }
+      .modal-label { display: block; margin: 10px 0 4px; font-size: 12px; font-weight: 600; color: var(--text-secondary, #6b7280); }
   </style>
 </head>
 <body>
@@ -1792,6 +1793,8 @@
       <div class="modal-body">
         <p class="modal-hint" data-i18n="server-modal-hint">請輸入 OVMS 伺服器的位址。</p>
         <input type="text" id="serverInput" class="modal-input" data-i18n-placeholder="server-placeholder" placeholder="http://&lt;server-ip&gt;:8003" spellcheck="false" autocomplete="off" />
+        <label class="modal-label" for="apiKeyInput" data-i18n="server-apikey-label">API key（選填）</label>
+        <input type="password" id="apiKeyInput" class="modal-input" data-i18n-placeholder="server-apikey-placeholder" placeholder="" spellcheck="false" autocomplete="off" />
         <div class="modal-actions">
           <button id="serverCancelBtn" class="modal-btn-cancel" data-i18n="server-cancel">取消</button>
           <button id="serverConfirmBtn" class="modal-btn-confirm" data-i18n="server-confirm">連線</button>

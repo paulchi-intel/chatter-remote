@@ -3,6 +3,7 @@
 const STORAGE_KEYS = {
   serverUrl: "serverUrl",
   apiPrefix: "apiPrefix",
+  apiKey: "apiKey",
   selectedModel: "selectedModel",
   thinking: "thinkingEnabled",
   language: "language",
@@ -115,6 +116,9 @@ const TRANSLATIONS = {
     "tab-scroll-right": "向右捲動分頁",
     "server-settings": "伺服器設定",
     "server-modal-title": "設定伺服器位址",
+    "server-apikey-label": "API key（選填）",
+    "server-apikey-placeholder": "伺服器需要金鑰時才填，只存在這個瀏覽器裡",
+    "error-unauthorized": "伺服器拒絕了請求：API key 缺少或不正確。請在 ⚙ 伺服器設定裡填入正確的 API key。",
     "server-modal-hint": "請輸入模型伺服器的位址（OpenAI 相容服務，例如 OVMS、vLLM），像 http://<伺服器 IP>:17496/v1 或 http://<伺服器 IP>:8003。沒寫 /v1 或 /v3 時會自動偵測。位址只存在這個瀏覽器裡。",
     "server-placeholder": "http://<伺服器 IP>:17496/v1",
     "server-confirm": "連線",
@@ -218,6 +222,9 @@ const TRANSLATIONS = {
     "copied": "已复制",
     "server-settings": "服务器设置",
     "server-modal-title": "设置服务器地址",
+    "server-apikey-label": "API key（选填）",
+    "server-apikey-placeholder": "服务器需要密钥时才填，只保存在这个浏览器里",
+    "error-unauthorized": "服务器拒绝了请求：API key 缺失或不正确。请在 ⚙ 服务器设置里填入正确的 API key。",
     "server-modal-hint": "请输入模型服务器的地址（OpenAI 兼容服务，例如 OVMS、vLLM），如 http://<服务器 IP>:17496/v1 或 http://<服务器 IP>:8003。没写 /v1 或 /v3 时会自动检测。地址只保存在这个浏览器里。",
     "server-placeholder": "http://<服务器 IP>:17496/v1",
     "server-confirm": "连接",
@@ -321,6 +328,9 @@ const TRANSLATIONS = {
     "copied": "Copied",
     "server-settings": "Server settings",
     "server-modal-title": "Set server address",
+    "server-apikey-label": "API key (optional)",
+    "server-apikey-placeholder": "Only if the server asks for one; stored only in this browser",
+    "error-unauthorized": "The server rejected the request: the API key is missing or wrong. Set the right key in the ⚙ server settings.",
     "server-modal-hint": "Enter the address of the model server (an OpenAI-compatible service such as OVMS or vLLM), e.g. http://<server-ip>:17496/v1 or http://<server-ip>:8003. Without /v1 or /v3 the version is detected automatically. It is stored only in this browser.",
     "server-placeholder": "http://<server-ip>:17496/v1",
     "server-confirm": "Connect",
@@ -375,6 +385,7 @@ const UI = {
   newPromptInput: document.getElementById("newPromptInput"),
   addPromptBtn: document.getElementById("addPromptBtn"),
   serverModal: document.getElementById("serverModal"),
+  apiKeyInput: document.getElementById("apiKeyInput"),
   serverInput: document.getElementById("serverInput"),
   serverConfirmBtn: document.getElementById("serverConfirmBtn"),
   serverCancelBtn: document.getElementById("serverCancelBtn"),
@@ -401,6 +412,7 @@ let state = {
   currentLanguage: "zh-TW",
   serverUrl: "",
   apiPrefix: "",  // "/v1" or "/v3"; empty until detected
+  apiKey: "",     // optional Bearer token; stored only in chrome.storage.local
   thinking: false,
   selectedModel: DEFAULT_MODEL,
   models: [],
@@ -772,9 +784,15 @@ function apiBase() {
   return `${state.serverUrl}${state.apiPrefix || API_PREFIXES[0]}`;
 }
 
+// Headers for every request to the model server (adds the API key when one is set)
+function authHeaders(extra = {}) {
+  return state.apiKey ? { ...extra, Authorization: `Bearer ${state.apiKey}` } : extra;
+}
+
 function promptForServer(force = false) {
   return new Promise((resolve) => {
     UI.serverInput.value = state.serverUrl ? state.serverUrl + (state.apiPrefix || "") : "";
+    UI.apiKeyInput.value = state.apiKey;
     UI.serverModal.classList.add("show");
     UI.serverInput.focus();
     UI.serverInput.select();
@@ -786,6 +804,7 @@ function promptForServer(force = false) {
       UI.closeServerModal.removeEventListener("click", onCancel);
       UI.serverModal.removeEventListener("click", onBackdrop);
       UI.serverInput.removeEventListener("keydown", onKeydown);
+      UI.apiKeyInput.removeEventListener("keydown", onKeydown);
     }
 
     async function onConfirm() {
@@ -797,6 +816,7 @@ function promptForServer(force = false) {
       cleanup();
       state.serverUrl = url;
       state.apiPrefix = prefix;  // "" = detect on connect
+      state.apiKey = UI.apiKeyInput.value.trim();
       await saveState();
       setStatus("ready", t("server-updated"));
       resolve(true);
@@ -824,6 +844,7 @@ function promptForServer(force = false) {
     UI.closeServerModal.addEventListener("click", onCancel);
     UI.serverModal.addEventListener("click", onBackdrop);
     UI.serverInput.addEventListener("keydown", onKeydown);
+    UI.apiKeyInput.addEventListener("keydown", onKeydown);
   });
 }
 
@@ -1152,6 +1173,7 @@ async function saveState() {
   await chrome.storage.local.set({
     [STORAGE_KEYS.serverUrl]: state.serverUrl,
     [STORAGE_KEYS.apiPrefix]: state.apiPrefix,
+    [STORAGE_KEYS.apiKey]: state.apiKey,
     [STORAGE_KEYS.thinking]: state.thinking,
     [STORAGE_KEYS.language]: state.currentLanguage,
     [STORAGE_KEYS.savedPrompts]: state.savedPrompts,
@@ -1167,6 +1189,7 @@ async function initializeState() {
   const stored = await chrome.storage.local.get([
     STORAGE_KEYS.serverUrl,
     STORAGE_KEYS.apiPrefix,
+    STORAGE_KEYS.apiKey,
     STORAGE_KEYS.selectedModel,
     STORAGE_KEYS.thinking,
     STORAGE_KEYS.language,
@@ -1182,6 +1205,7 @@ async function initializeState() {
 
   state.serverUrl = normalizeServerUrl(stored[STORAGE_KEYS.serverUrl]);
   state.apiPrefix = API_PREFIXES.includes(stored[STORAGE_KEYS.apiPrefix]) ? stored[STORAGE_KEYS.apiPrefix] : "";
+  state.apiKey = typeof stored[STORAGE_KEYS.apiKey] === "string" ? stored[STORAGE_KEYS.apiKey] : "";
   state.thinking = stored[STORAGE_KEYS.thinking] === true;
   state.models = [];
   state.currentLanguage = stored[STORAGE_KEYS.language] || "zh-TW";
@@ -1824,10 +1848,11 @@ async function streamChat(apiMessages, { signal, onReasoning, onContent }) {
 
   const res = await fetch(`${apiBase()}/chat/completions`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: authHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify(body),
     signal
   });
+  if (res.status === 401 || res.status === 403) throw new Error(t("error-unauthorized"));
   if (!res.ok) {
     const detail = await res.text().catch(() => "");
     throw new Error(`HTTP ${res.status}${detail ? ": " + detail.slice(0, 300) : ""}`);
@@ -2202,7 +2227,8 @@ async function loadModels() {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), MODELS_TIMEOUT_MS);
     try {
-      const res = await fetch(`${state.serverUrl}${prefix}/models`, { signal: controller.signal });
+      const res = await fetch(`${state.serverUrl}${prefix}/models`, { signal: controller.signal, headers: authHeaders() });
+      if (res.status === 401 || res.status === 403) throw new Error(t("error-unauthorized"));
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       const ids = (data.data || []).map((m) => String(m?.id || "").trim()).filter(Boolean);
@@ -2211,7 +2237,8 @@ async function loadModels() {
       state.apiPrefix = prefix;  // remember which API version answered
       break;
     } catch (err) {
-      lastError = err?.name === "AbortError" ? new Error("timeout") : err;
+      if (!(lastError && lastError.isAuth)) lastError = err?.name === "AbortError" ? new Error("timeout") : err;
+      if (err?.message === t("error-unauthorized")) { err.isAuth = true; lastError = err; }
     } finally {
       clearTimeout(timer);
     }

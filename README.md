@@ -38,7 +38,7 @@ The thinking switch sends `chat_template_kwargs: {"enable_thinking": true|false}
 
 If the server already speaks plain HTTP with CORS, nothing needs installing on it.
 
-> **No authentication.** The extension sends no API key. Keep the endpoint on a trusted network.
+> **API key (optional).** If the server requires one, enter it in the ⚙ server settings; it is sent as `Authorization: Bearer <key>` and stored only in your browser (`chrome.storage`), never in this repository. Without a key the extension sends none, so keep keyless endpoints on a trusted network.
 
 ### Optional gateway (`server/`)
 
