@@ -17,11 +17,14 @@ services:
     restart: unless-stopped
     network_mode: host
     environment:
-      # Where the model server lives, as seen from the server (no trailing slash, no /v1)
-      UPSTREAM: ${UPSTREAM:-https://10.43.177.105:9443}
+      # Where the model server lives, as seen from the server (no trailing slash, no /v1).
+      # Use the Kubernetes service name, not a ClusterIP: the IP changes when IMA is redeployed.
+      UPSTREAM: ${UPSTREAM:-https://ms1-tls.ima-service.svc.cluster.local:9443}
+      # Cluster DNS (CoreDNS) that resolves the name above; `kubectl -n kube-system get svc kube-dns`
+      DNS_RESOLVER: ${DNS_RESOLVER:-10.43.0.10}
       # Port the gateway listens on. Use 127.0.0.1-only access with a firewall rule or an
       # SSH tunnel if the model should not be reachable by everyone on the network.
       LISTEN_PORT: ${LISTEN_PORT:-17496}
-      NGINX_ENVSUBST_FILTER: UPSTREAM|LISTEN_PORT
+      NGINX_ENVSUBST_FILTER: UPSTREAM|LISTEN_PORT|DNS_RESOLVER
     volumes:
       - ./nginx.conf.template:/etc/nginx/templates/default.conf.template:ro

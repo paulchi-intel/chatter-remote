@@ -46,9 +46,11 @@ Some models cannot be reached from your PC directly, e.g. a vLLM service inside 
 
 ```bash
 cd server
-UPSTREAM=https://<cluster-ip>:9443 docker compose up -d
+UPSTREAM=https://<service>.<namespace>.svc.cluster.local:9443 docker compose up -d
 curl --noproxy '*' http://<SERVER_IP>:17496/v1/models
 ```
+
+Address the upstream by its Kubernetes service **name** (the default is `ms1-tls.ima-service.svc.cluster.local`), not by ClusterIP: the gateway resolves it through the cluster DNS (`DNS_RESOLVER`, default `10.43.0.10`) every 30 s, so a ClusterIP that changes when the platform is redeployed does not break it. Find the DNS address with `kubectl -n kube-system get svc kube-dns`.
 
 Then use `http://<SERVER_IP>:17496/v1` as the address. Note that this exposes the upstream model to everyone who can reach port 17496.
 
