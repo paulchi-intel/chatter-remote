@@ -1659,6 +1659,64 @@
       .message.assistant.streaming .answer:not(:empty)::after, .reasoning.live > summary::after { animation: none; }
     }
       .modal-label { display: block; margin: 10px 0 4px; font-size: 12px; font-weight: 600; color: var(--text-secondary, #6b7280); }
+
+    /* ── Several LLM connections ─────────────────────────────────────────── */
+    .status-bar { position: relative; }
+    .status-bar #statusText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .status-actions { flex-shrink: 0; }
+    .model-pill {
+      display: inline-flex; align-items: center; gap: 4px; max-width: 150px; padding: 2px 6px 2px 7px;
+      border: 1.5px solid #e5e7eb; border-radius: 999px; background: #fff; color: #6b7280;
+      font: inherit; font-size: 11px; font-weight: 600; cursor: pointer;
+      transition: color var(--d-quick) var(--e-standard), border-color var(--d-quick) var(--e-standard),
+                  background var(--d-quick) var(--e-standard), transform var(--d-quick) var(--e-standard);
+    }
+    .model-pill:hover { transform: translateY(-1px); border-color: #c4b5fd; color: #6d28d9; }
+    .model-pill[aria-expanded="true"] { border-color: #c4b5fd; color: #6d28d9; background: #f5f3ff; }
+    .model-pill.off { color: #b45309; border-color: #fde68a; background: #fffbeb; }
+    .model-pill .hb-icon { width: 13px; height: 13px; display: block; flex-shrink: 0; }
+    .model-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .model-caret { width: 10px; height: 10px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+    .model-menu {
+      position: absolute; right: 10px; top: calc(100% + 4px); z-index: 60; width: min(320px, calc(100vw - 20px));
+      max-height: 60vh; overflow-y: auto; padding: 4px 0; background: #fff;
+      border: 1px solid #ddd6fe; border-radius: 10px; box-shadow: 0 10px 28px rgba(76, 29, 149, 0.18);
+    }
+    .model-menu[hidden] { display: none; }
+    .model-group + .model-group { border-top: 1px solid #f3f4f6; margin-top: 4px; padding-top: 4px; }
+    .model-group-head { display: flex; align-items: center; gap: 6px; padding: 5px 12px 3px; font-size: 11px; font-weight: 700; color: #4b5563; }
+    .model-dot { width: 7px; height: 7px; border-radius: 50%; background: #cbd5e1; flex-shrink: 0; }
+    .model-dot.ok { background: #10b981; }
+    .model-dot.error { background: #ef4444; }
+    .model-dot.loading { background: #f59e0b; }
+    .model-group-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .model-item {
+      display: block; width: 100%; text-align: left; padding: 6px 12px 6px 25px; border: none; background: none;
+      font: inherit; font-size: 12px; color: #1f2937; cursor: pointer; overflow-wrap: anywhere;
+    }
+    .model-item:hover { background: #f5f3ff; }
+    .model-item.active { background: #ede9fe; color: #6d28d9; font-weight: 700; }
+    .model-offline { padding: 1px 12px 5px 25px; font-size: 11px; color: #b91c1c; overflow-wrap: anywhere; }
+    .model-empty { padding: 8px 12px; font-size: 12px; color: #6b7280; }
+
+    /* connections dialog */
+    #connList { display: flex; flex-direction: column; gap: 8px; max-height: 50vh; overflow-y: auto; margin-bottom: 8px; }
+    .conn-row { border: 1px solid #e5e7eb; border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; background: #fafafa; }
+    .conn-row .modal-input { margin: 0; min-width: 0; }
+    .conn-line { display: flex; gap: 6px; align-items: center; }
+    .conn-line .modal-input { flex: 1; }
+    .conn-line .conn-ctx { flex: 0 0 110px; }
+    .conn-remove, .conn-test, .conn-add {
+      border: 1.5px solid #e5e7eb; background: #fff; color: #6b7280; border-radius: 8px; padding: 5px 9px;
+      font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; flex-shrink: 0;
+    }
+    .conn-remove:hover { color: #b91c1c; border-color: #fca5a5; background: #fef2f2; }
+    .conn-test:hover, .conn-add:hover { color: #6d28d9; border-color: #c4b5fd; background: #f5f3ff; }
+    .conn-add { width: 100%; margin-bottom: 4px; border-style: dashed; }
+    .conn-result { font-size: 11px; overflow-wrap: anywhere; color: #6b7280; }
+    .conn-result:empty { display: none; }
+    .conn-result.good { color: #15803d; }
+    .conn-result.bad { color: #b91c1c; }
   </style>
 </head>
 <body>
@@ -1742,6 +1800,11 @@
     </span>
     <span id="statusText" data-i18n="status-ready">準備就緒</span>
     <span class="status-actions">
+      <button class="model-pill" id="modelBtn" type="button" aria-haspopup="listbox" aria-expanded="false" data-i18n-title="model-tip" title="切換模型">
+        <svg class="hb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>
+        <span class="model-label" id="modelLabel"></span>
+        <svg class="model-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
       <button class="think-toggle" id="thinkToggle" type="button" role="switch" aria-checked="false" data-i18n-title="think-tip" title="思考模式">
         <svg class="hb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1.1 2h5c.1-.8.5-1.5 1.1-2A6 6 0 0 0 12 3Z"/></svg>
         <span class="think-label" data-i18n="think-label">思考</span>
@@ -1751,6 +1814,7 @@
         <svg class="hb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </button>
     </span>
+  <div class="model-menu" id="modelMenu" role="listbox" hidden></div>
   </div>
 
   <div class="tab-bar" id="tabBar"></div>
@@ -1791,10 +1855,9 @@
         <button class="modal-close" id="closeServerModal">✕</button>
       </div>
       <div class="modal-body">
-        <p class="modal-hint" data-i18n="server-modal-hint">請輸入 OVMS 伺服器的位址。</p>
-        <input type="text" id="serverInput" class="modal-input" data-i18n-placeholder="server-placeholder" placeholder="http://&lt;server-ip&gt;:8003" spellcheck="false" autocomplete="off" />
-        <label class="modal-label" for="apiKeyInput" data-i18n="server-apikey-label">API key（選填）</label>
-        <input type="password" id="apiKeyInput" class="modal-input" data-i18n-placeholder="server-apikey-placeholder" placeholder="" spellcheck="false" autocomplete="off" />
+        <p class="modal-hint" data-i18n="server-modal-hint">可以設定多個 LLM 伺服器。</p>
+        <div id="connList"></div>
+        <button type="button" id="addConnBtn" class="conn-add" data-i18n="conn-add">＋ 新增連線</button>
         <div class="modal-actions">
           <button id="serverCancelBtn" class="modal-btn-cancel" data-i18n="server-cancel">取消</button>
           <button id="serverConfirmBtn" class="modal-btn-confirm" data-i18n="server-confirm">連線</button>

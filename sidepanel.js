@@ -1,6 +1,7 @@
 // sidepanel.js - Chatter Remote single-panel chat UI (talks to an OVMS server, streaming)
 
 const STORAGE_KEYS = {
+  connections: "connections",
   serverUrl: "serverUrl",
   apiPrefix: "apiPrefix",
   apiKey: "apiKey",
@@ -115,16 +116,26 @@ const TRANSLATIONS = {
     "tab-scroll-left": "向左捲動分頁",
     "tab-scroll-right": "向右捲動分頁",
     "server-settings": "伺服器設定",
-    "server-modal-title": "設定伺服器位址",
+    "server-modal-title": "LLM 連線",
     "server-apikey-label": "API key（選填）",
     "server-apikey-placeholder": "伺服器需要金鑰時才填，只存在這個瀏覽器裡",
     "error-unauthorized": "伺服器拒絕了請求：API key 缺少或不正確。請在 ⚙ 伺服器設定裡填入正確的 API key。",
-    "server-modal-hint": "請輸入模型伺服器的位址（OpenAI 相容服務，例如 OVMS、vLLM），像 http://<伺服器 IP>:17496/v1 或 http://<伺服器 IP>:8003。沒寫 /v1 或 /v3 時會自動偵測。位址只存在這個瀏覽器裡。",
+    "server-modal-hint": "可以設定多個 LLM 伺服器（OpenAI 相容服務，例如 vLLM、OVMS），每個對話分頁各自選用其中一個模型。位址像 http://<伺服器 IP>:17496/v1；沒寫 /v1 或 /v3 時會自動偵測。名稱、位址和 API key 只存在這個瀏覽器裡。",
     "server-placeholder": "http://<伺服器 IP>:17496/v1",
-    "server-confirm": "連線",
+    "server-confirm": "儲存",
     "server-cancel": "取消",
     "server-required": "請先設定伺服器位址（點右上角的 ⚙）",
     "server-updated": "伺服器位址已更新",
+    "conn-name-placeholder": "名稱，例如 Qwen3.6",
+    "conn-ctx-placeholder": "上下文長度（token，選填）",
+    "conn-test": "測試",
+    "conn-remove": "移除這個連線",
+    "conn-add": "＋ 新增連線",
+    "conn-ok": "連線成功：{n} 個模型（{models}）",
+    "model-tip": "切換模型（只影響這個分頁）",
+    "model-none": "選擇模型",
+    "model-menu-offline": "無法連線：{error}",
+    "model-busy": "回答中，完成後再切換模型",
     "status-connected": "已連線 · {model}",
     "error-no-models": "伺服器沒有回傳可用的模型",
     "think-label": "思考",
@@ -221,16 +232,26 @@ const TRANSLATIONS = {
     "copy": "复制",
     "copied": "已复制",
     "server-settings": "服务器设置",
-    "server-modal-title": "设置服务器地址",
+    "server-modal-title": "LLM 连接",
     "server-apikey-label": "API key（选填）",
     "server-apikey-placeholder": "服务器需要密钥时才填，只保存在这个浏览器里",
     "error-unauthorized": "服务器拒绝了请求：API key 缺失或不正确。请在 ⚙ 服务器设置里填入正确的 API key。",
-    "server-modal-hint": "请输入模型服务器的地址（OpenAI 兼容服务，例如 OVMS、vLLM），如 http://<服务器 IP>:17496/v1 或 http://<服务器 IP>:8003。没写 /v1 或 /v3 时会自动检测。地址只保存在这个浏览器里。",
+    "server-modal-hint": "可以设置多个 LLM 服务器（OpenAI 兼容服务，例如 vLLM、OVMS），每个对话标签页各自选用其中一个模型。地址如 http://<服务器 IP>:17496/v1；没写 /v1 或 /v3 时会自动检测。名称、地址和 API key 只保存在这个浏览器里。",
     "server-placeholder": "http://<服务器 IP>:17496/v1",
-    "server-confirm": "连接",
+    "server-confirm": "保存",
     "server-cancel": "取消",
     "server-required": "请先设置服务器地址（点右上角的 ⚙）",
     "server-updated": "服务器地址已更新",
+    "conn-name-placeholder": "名称，例如 Qwen3.6",
+    "conn-ctx-placeholder": "上下文长度（token，选填）",
+    "conn-test": "测试",
+    "conn-remove": "移除这个连接",
+    "conn-add": "＋ 新增连接",
+    "conn-ok": "连接成功：{n} 个模型（{models}）",
+    "model-tip": "切换模型（只影响这个标签页）",
+    "model-none": "选择模型",
+    "model-menu-offline": "无法连接：{error}",
+    "model-busy": "回答中，完成后再切换模型",
     "status-connected": "已连接 · {model}",
     "error-no-models": "服务器没有返回可用的模型",
     "think-label": "思考",
@@ -327,16 +348,26 @@ const TRANSLATIONS = {
     "copy": "Copy",
     "copied": "Copied",
     "server-settings": "Server settings",
-    "server-modal-title": "Set server address",
+    "server-modal-title": "LLM connections",
     "server-apikey-label": "API key (optional)",
     "server-apikey-placeholder": "Only if the server asks for one; stored only in this browser",
     "error-unauthorized": "The server rejected the request: the API key is missing or wrong. Set the right key in the ⚙ server settings.",
-    "server-modal-hint": "Enter the address of the model server (an OpenAI-compatible service such as OVMS or vLLM), e.g. http://<server-ip>:17496/v1 or http://<server-ip>:8003. Without /v1 or /v3 the version is detected automatically. It is stored only in this browser.",
+    "server-modal-hint": "Set up several LLM servers (OpenAI-compatible services such as vLLM or OVMS); each conversation tab picks one of their models. An address looks like http://<server-ip>:17496/v1; without /v1 or /v3 the version is detected automatically. Names, addresses and API keys are stored only in this browser.",
     "server-placeholder": "http://<server-ip>:17496/v1",
-    "server-confirm": "Connect",
+    "server-confirm": "Save",
     "server-cancel": "Cancel",
     "server-required": "Set the server address first (⚙ at the top right)",
     "server-updated": "Server address updated",
+    "conn-name-placeholder": "Name, e.g. Qwen3.6",
+    "conn-ctx-placeholder": "Context length (tokens, optional)",
+    "conn-test": "Test",
+    "conn-remove": "Remove this connection",
+    "conn-add": "+ Add connection",
+    "conn-ok": "Connected: {n} model(s) ({models})",
+    "model-tip": "Switch model (this tab only)",
+    "model-none": "Pick a model",
+    "model-menu-offline": "Cannot connect: {error}",
+    "model-busy": "Answering — switch the model when it is done",
     "status-connected": "Connected · {model}",
     "error-no-models": "The server returned no models",
     "think-label": "Think",
@@ -385,8 +416,11 @@ const UI = {
   newPromptInput: document.getElementById("newPromptInput"),
   addPromptBtn: document.getElementById("addPromptBtn"),
   serverModal: document.getElementById("serverModal"),
-  apiKeyInput: document.getElementById("apiKeyInput"),
-  serverInput: document.getElementById("serverInput"),
+  connList: document.getElementById("connList"),
+  addConnBtn: document.getElementById("addConnBtn"),
+  modelBtn: document.getElementById("modelBtn"),
+  modelLabel: document.getElementById("modelLabel"),
+  modelMenu: document.getElementById("modelMenu"),
   serverConfirmBtn: document.getElementById("serverConfirmBtn"),
   serverCancelBtn: document.getElementById("serverCancelBtn"),
   closeServerModal: document.getElementById("closeServerModal"),
@@ -405,17 +439,14 @@ const POPUP_SRC_WINDOW_ID = (() => {
 })();
 
 let tabs = [
-  { id: 0, messages: [], pageContent: null, selectedModel: DEFAULT_MODEL, sessionSaved: false }
+  { id: 0, messages: [], pageContent: null, selectedModel: DEFAULT_MODEL, connectionId: 0, sessionSaved: false }
 ];
 
 let state = {
   currentLanguage: "zh-TW",
-  serverUrl: "",
-  apiPrefix: "",  // "/v1" or "/v3"; empty until detected
-  apiKey: "",     // optional Bearer token; stored only in chrome.storage.local
   thinking: false,
   selectedModel: DEFAULT_MODEL,
-  models: [],
+  connectionId: 0,  // the active tab's connection (see `connections`)
   messages: [],
   pageContent: null,
   savedPrompts: [],
@@ -564,6 +595,7 @@ function updateUILanguage() {
 function setStatus(type, text) {
   UI.statusIndicator.className = `status-indicator ${type}`;
   UI.statusText.textContent = text;
+  UI.statusText.title = text;   // the line is cut with an ellipsis in a narrow panel: hover shows all of it
 }
 
 async function sendRuntimeMessage(payload, timeoutMs = RUNTIME_MESSAGE_TIMEOUT_MS) {
@@ -780,22 +812,116 @@ function normalizeServerUrl(value) {
   return splitServerAddress(value).url;
 }
 
-function apiBase() {
-  return `${state.serverUrl}${state.apiPrefix || API_PREFIXES[0]}`;
+// ── Connections: several LLM servers; each conversation tab picks one (connection + model) ──
+let connections = [];   // { id, name, serverUrl, apiPrefix, apiKey, contextTokens, models, modelInfo, status, error }
+let nextConnectionId = 1;
+
+function makeConnection(fields = {}) {
+  return {
+    id: nextConnectionId++, name: "", serverUrl: "", apiPrefix: "", apiKey: "", contextTokens: 0,
+    models: [], modelInfo: {}, status: "unknown", error: "",
+    ...fields
+  };
 }
 
-// Headers for every request to the model server (adds the API key when one is set)
-function authHeaders(extra = {}) {
-  return state.apiKey ? { ...extra, Authorization: `Bearer ${state.apiKey}` } : extra;
+function conn(id = state.connectionId) {
+  return connections.find((c) => c.id === id) || connections[0] || null;
 }
 
+function connLabel(c) {
+  if (!c) return "";
+  if (c.name) return c.name;
+  try { return new URL(c.serverUrl).host; } catch (_) { return c.serverUrl; }
+}
+
+function apiBase(c = conn()) {
+  return `${c.serverUrl}${c.apiPrefix || API_PREFIXES[0]}`;
+}
+
+// Headers for every request to a model server (adds that connection's API key when it has one)
+function authHeaders(extra = {}, c = conn()) {
+  return c && c.apiKey ? { ...extra, Authorization: `Bearer ${c.apiKey}` } : extra;
+}
+
+function persistableConnections() {
+  return connections.map(({ id, name, serverUrl, apiPrefix, apiKey, contextTokens }) => ({ id, name, serverUrl, apiPrefix, apiKey, contextTokens }));
+}
+
+function contextTokensFor(c, model) {
+  return (c && (c.contextTokens || c.modelInfo?.[model])) || 0;
+}
+
+// Loaded page text may use half of the model's context (the rest is for the conversation and the answer)
+function pageBudgetTokens() {
+  const ctx = contextTokensFor(conn(), state.selectedModel);
+  return ctx ? Math.max(1000, Math.min(CONTEXT_TOKEN_BUDGET, Math.floor(ctx * 0.5))) : CONTEXT_TOKEN_BUDGET;
+}
+
+// The connections dialog: edit a draft; nothing changes until "Save".
 function promptForServer(force = false) {
   return new Promise((resolve) => {
-    UI.serverInput.value = state.serverUrl ? state.serverUrl + (state.apiPrefix || "") : "";
-    UI.apiKeyInput.value = state.apiKey;
-    UI.serverModal.classList.add("show");
-    UI.serverInput.focus();
-    UI.serverInput.select();
+    let draft = connections.map((c) => ({
+      id: c.id, name: c.name, address: c.serverUrl + (c.apiPrefix || ""), apiKey: c.apiKey, contextTokens: c.contextTokens || ""
+    }));
+    if (!draft.length) draft.push({ id: null, name: "", address: "", apiKey: "", contextTokens: "" });
+
+    const readRows = () => {
+      draft = [...UI.connList.querySelectorAll(".conn-row")].map((row) => ({
+        id: row.dataset.id ? Number(row.dataset.id) : null,
+        name: row.querySelector(".conn-name").value.trim(),
+        address: row.querySelector(".conn-address").value.trim(),
+        apiKey: row.querySelector(".conn-key").value.trim(),
+        contextTokens: row.querySelector(".conn-ctx").value.trim()
+      }));
+    };
+
+    function renderRows(focusLast = false) {
+      UI.connList.innerHTML = "";
+      draft.forEach((d) => {
+        const row = document.createElement("div");
+        row.className = "conn-row";
+        if (d.id != null) row.dataset.id = String(d.id);
+        row.innerHTML = `
+          <div class="conn-line">
+            <input type="text" class="modal-input conn-name" spellcheck="false" autocomplete="off">
+            <button type="button" class="conn-remove">✕</button>
+          </div>
+          <input type="text" class="modal-input conn-address" spellcheck="false" autocomplete="off">
+          <div class="conn-line">
+            <input type="password" class="modal-input conn-key" spellcheck="false" autocomplete="off">
+            <input type="text" class="modal-input conn-ctx" inputmode="numeric" spellcheck="false" autocomplete="off">
+            <button type="button" class="conn-test"></button>
+          </div>
+          <div class="conn-result"></div>`;
+        const field = (sel) => row.querySelector(sel);
+        field(".conn-name").value = d.name;            field(".conn-name").placeholder = t("conn-name-placeholder");
+        field(".conn-address").value = d.address;      field(".conn-address").placeholder = t("server-placeholder");
+        field(".conn-key").value = d.apiKey;           field(".conn-key").placeholder = t("server-apikey-placeholder");
+        field(".conn-ctx").value = d.contextTokens || ""; field(".conn-ctx").placeholder = t("conn-ctx-placeholder");
+        field(".conn-test").textContent = t("conn-test");
+        field(".conn-remove").title = t("conn-remove");
+        field(".conn-remove").addEventListener("click", () => {
+          readRows();
+          draft.splice([...UI.connList.children].indexOf(row), 1);
+          renderRows();
+        });
+        field(".conn-test").addEventListener("click", async () => {
+          const out = field(".conn-result");
+          const { url, prefix } = splitServerAddress(field(".conn-address").value);
+          if (!url) { out.className = "conn-result bad"; out.textContent = t("server-required"); return; }
+          out.className = "conn-result";
+          out.textContent = t("status-loading-models");
+          const probe = { serverUrl: url, apiPrefix: prefix, apiKey: field(".conn-key").value.trim(), models: [], modelInfo: {}, status: "unknown", error: "" };
+          const ok = await loadModelsFor(probe);
+          out.className = `conn-result ${ok ? "good" : "bad"}`;
+          out.textContent = ok
+            ? t("conn-ok", { n: probe.models.length, models: probe.models.slice(0, 3).map(shortModelName).join(", ") })
+            : probe.error;
+        });
+        UI.connList.appendChild(row);
+      });
+      if (focusLast) UI.connList.querySelector(".conn-row:last-child .conn-name")?.focus();
+    }
 
     function cleanup() {
       UI.serverModal.classList.remove("show");
@@ -803,20 +929,27 @@ function promptForServer(force = false) {
       UI.serverCancelBtn.removeEventListener("click", onCancel);
       UI.closeServerModal.removeEventListener("click", onCancel);
       UI.serverModal.removeEventListener("click", onBackdrop);
-      UI.serverInput.removeEventListener("keydown", onKeydown);
-      UI.apiKeyInput.removeEventListener("keydown", onKeydown);
+      UI.serverModal.removeEventListener("keydown", onKeydown);
+      UI.addConnBtn.removeEventListener("click", onAdd);
     }
 
     async function onConfirm() {
-      const { url, prefix } = splitServerAddress(UI.serverInput.value);
-      if (!url) {
-        UI.serverInput.focus();
+      readRows();
+      const next = [];
+      for (const d of draft) {
+        const { url, prefix } = splitServerAddress(d.address);
+        if (!url) continue;   // blank rows are dropped
+        const fields = { name: d.name, serverUrl: url, apiPrefix: prefix, apiKey: d.apiKey, contextTokens: parseInt(d.contextTokens, 10) || 0 };
+        const old = d.id != null ? connections.find((c) => c.id === d.id) : null;
+        if (old) { Object.assign(old, fields); next.push(old); } else next.push(makeConnection(fields));
+      }
+      if (!next.length) {
+        UI.connList.querySelector(".conn-address")?.focus();
         return;
       }
       cleanup();
-      state.serverUrl = url;
-      state.apiPrefix = prefix;  // "" = detect on connect
-      state.apiKey = UI.apiKeyInput.value.trim();
+      connections = next;
+      renderModelOptions();
       await saveState();
       setStatus("ready", t("server-updated"));
       resolve(true);
@@ -824,7 +957,7 @@ function promptForServer(force = false) {
 
     function onCancel() {
       cleanup();
-      if (force && !state.serverUrl) {
+      if (force && !connections.length) {
         setStatus("error", t("server-required"));
       }
       resolve(false);
@@ -835,16 +968,25 @@ function promptForServer(force = false) {
     }
 
     function onKeydown(e) {
-      if (e.key === "Enter") onConfirm();
-      else if (e.key === "Escape") onCancel();
+      if (e.key === "Escape") onCancel();
+      else if (e.key === "Enter" && e.target.tagName === "INPUT") onConfirm();
     }
 
+    function onAdd() {
+      readRows();
+      draft.push({ id: null, name: "", address: "", apiKey: "", contextTokens: "" });
+      renderRows(true);
+    }
+
+    renderRows();
+    UI.serverModal.classList.add("show");
+    UI.connList.querySelector(".conn-address")?.focus();
     UI.serverConfirmBtn.addEventListener("click", onConfirm);
     UI.serverCancelBtn.addEventListener("click", onCancel);
     UI.closeServerModal.addEventListener("click", onCancel);
     UI.serverModal.addEventListener("click", onBackdrop);
-    UI.serverInput.addEventListener("keydown", onKeydown);
-    UI.apiKeyInput.addEventListener("keydown", onKeydown);
+    UI.serverModal.addEventListener("keydown", onKeydown);
+    UI.addConnBtn.addEventListener("click", onAdd);
   });
 }
 
@@ -1155,12 +1297,19 @@ function shortModelName(id) {
   return String(id || "").split("/").pop();
 }
 
-// There is no model picker: use the model the server reports (the first one if several).
-// The connected model's name is shown in the status bar.
+// A tab keeps its own connection + model. If its connection no longer exists it falls back to the
+// first one; if its model is not offered any more it falls back to that connection's first model.
 function renderModelOptions() {
-  if (state.models.length && !state.models.includes(state.selectedModel)) {
-    state.selectedModel = state.models[0];
+  let c = connections.find((x) => x.id === state.connectionId);
+  if (!c && connections.length) {
+    c = connections[0];
+    state.connectionId = c.id;
+    state.selectedModel = "";
   }
+  if (c && c.models.length && !c.models.includes(state.selectedModel)) {
+    state.selectedModel = c.models[0];
+  }
+  renderModelPill();
 }
 
 function renderThinkToggle() {
@@ -1171,9 +1320,7 @@ function renderThinkToggle() {
 async function saveState() {
   commitActiveTab();
   await chrome.storage.local.set({
-    [STORAGE_KEYS.serverUrl]: state.serverUrl,
-    [STORAGE_KEYS.apiPrefix]: state.apiPrefix,
-    [STORAGE_KEYS.apiKey]: state.apiKey,
+    [STORAGE_KEYS.connections]: persistableConnections(),
     [STORAGE_KEYS.thinking]: state.thinking,
     [STORAGE_KEYS.language]: state.currentLanguage,
     [STORAGE_KEYS.savedPrompts]: state.savedPrompts,
@@ -1187,6 +1334,7 @@ async function saveState() {
 
 async function initializeState() {
   const stored = await chrome.storage.local.get([
+    STORAGE_KEYS.connections,
     STORAGE_KEYS.serverUrl,
     STORAGE_KEYS.apiPrefix,
     STORAGE_KEYS.apiKey,
@@ -1203,11 +1351,30 @@ async function initializeState() {
     "kc_next_tab_id",
   ]);
 
-  state.serverUrl = normalizeServerUrl(stored[STORAGE_KEYS.serverUrl]);
-  state.apiPrefix = API_PREFIXES.includes(stored[STORAGE_KEYS.apiPrefix]) ? stored[STORAGE_KEYS.apiPrefix] : "";
-  state.apiKey = typeof stored[STORAGE_KEYS.apiKey] === "string" ? stored[STORAGE_KEYS.apiKey] : "";
+  // Connections. Older versions had one server (serverUrl / apiPrefix / apiKey): it becomes the first connection.
+  const storedConnections = Array.isArray(stored[STORAGE_KEYS.connections]) ? stored[STORAGE_KEYS.connections] : [];
+  connections = storedConnections
+    .filter((c) => c && normalizeServerUrl(c.serverUrl))
+    .map((c) => makeConnection({
+      id: Number(c.id),
+      name: typeof c.name === "string" ? c.name : "",
+      serverUrl: normalizeServerUrl(c.serverUrl),
+      apiPrefix: API_PREFIXES.includes(c.apiPrefix) ? c.apiPrefix : "",
+      apiKey: typeof c.apiKey === "string" ? c.apiKey : "",
+      contextTokens: Number(c.contextTokens) || 0
+    }));
+  if (!connections.length) {
+    const legacyUrl = normalizeServerUrl(stored[STORAGE_KEYS.serverUrl]);
+    if (legacyUrl) {
+      connections = [makeConnection({
+        serverUrl: legacyUrl,
+        apiPrefix: API_PREFIXES.includes(stored[STORAGE_KEYS.apiPrefix]) ? stored[STORAGE_KEYS.apiPrefix] : "",
+        apiKey: typeof stored[STORAGE_KEYS.apiKey] === "string" ? stored[STORAGE_KEYS.apiKey] : ""
+      })];
+    }
+  }
+  nextConnectionId = connections.reduce((m, c) => Math.max(m, c.id), 0) + 1;
   state.thinking = stored[STORAGE_KEYS.thinking] === true;
-  state.models = [];
   state.currentLanguage = stored[STORAGE_KEYS.language] || "zh-TW";
   state.savedPrompts = Array.isArray(stored[STORAGE_KEYS.savedPrompts]) ? stored[STORAGE_KEYS.savedPrompts] : [];
   state.panelMode = stored[STORAGE_KEYS.panelMode] || "sidepanel";
@@ -1231,17 +1398,21 @@ async function initializeState() {
       messages:      [],
       pageContent:   null,
       selectedModel: stored[STORAGE_KEYS.selectedModel] || DEFAULT_MODEL,
+      connectionId:  connections[0]?.id ?? 0,
       sessionSaved:  false,
     }];
     state.activeTabId = 0;
     state.nextTabId   = 1;
   }
+  // every tab needs a connection that exists (tabs saved by older versions have none)
+  tabs.forEach((tab) => { if (!connections.some((c) => c.id === tab.connectionId)) tab.connectionId = connections[0]?.id ?? 0; });
 
   // Load active tab into state
   const activeTab = tabs.find(t => t.id === state.activeTabId) || tabs[0];
   state.messages      = activeTab.messages;
   state.pageContent   = activeTab.pageContent;
   state.selectedModel = activeTab.selectedModel || DEFAULT_MODEL;
+  state.connectionId  = activeTab.connectionId;
   state.sessionSaved  = activeTab.sessionSaved  || false;
 
   // Apply popup-mode CSS class
@@ -1313,6 +1484,7 @@ function commitActiveTab() {
   tab.messages      = state.messages;
   tab.pageContent   = state.pageContent;
   tab.selectedModel = state.selectedModel;
+  tab.connectionId  = state.connectionId;
   tab.sessionSaved  = state.sessionSaved;
 }
 
@@ -1549,7 +1721,7 @@ async function addTab() {
   commitActiveTab();
   const id = state.nextTabId;
   state.nextTabId++;
-  tabs.push({ id, messages: [], pageContent: null, selectedModel: state.selectedModel, sessionSaved: false });
+  tabs.push({ id, messages: [], pageContent: null, selectedModel: state.selectedModel, connectionId: state.connectionId, sessionSaved: false });
   state.activeTabId  = id;
   state.messages     = [];
   state.pageContent  = null;
@@ -1568,7 +1740,10 @@ async function switchTab(id) {
   state.messages      = tab.messages;
   state.pageContent   = tab.pageContent;
   state.selectedModel = tab.selectedModel;
+  state.connectionId  = tab.connectionId ?? conn()?.id ?? 0;
   state.sessionSaved  = tab.sessionSaved;
+  renderModelOptions();
+  if (!state.abortController) refreshConnectionStatus();
   renderTabBar();
   renderMessages();
   if (state.pageContent) showPageInfo(
@@ -1601,7 +1776,7 @@ async function closeTab(id) {
   }
   tabs.splice(idx, 1);
   if (tabs.length === 0) {
-    tabs.push({ id: state.nextTabId, messages: [], pageContent: null, selectedModel: DEFAULT_MODEL, sessionSaved: false });
+    tabs.push({ id: state.nextTabId, messages: [], pageContent: null, selectedModel: DEFAULT_MODEL, connectionId: state.connectionId, sessionSaved: false });
     state.nextTabId++;
   }
   if (id === state.activeTabId) {
@@ -1610,8 +1785,10 @@ async function closeTab(id) {
     state.messages      = next.messages;
     state.pageContent   = next.pageContent;
     state.selectedModel = next.selectedModel;
+    state.connectionId  = next.connectionId ?? conn()?.id ?? 0;
     state.sessionSaved  = next.sessionSaved;
   }
+  renderModelOptions();
   renderTabBar();
   renderMessages();
   if (state.pageContent) showPageInfo(
@@ -1796,12 +1973,13 @@ function estimateTokens(text) {
 
 function limitContextText(text) {
   const full = String(text || "");
-  if (estimateTokens(full) <= CONTEXT_TOKEN_BUDGET) return { text: full, truncated: false };
+  const budget = pageBudgetTokens();
+  if (estimateTokens(full) <= budget) return { text: full, truncated: false };
   let lo = 0;
   let hi = full.length;
   while (hi - lo > 200) {
     const mid = Math.floor((lo + hi) / 2);
-    if (estimateTokens(full.slice(0, mid)) <= CONTEXT_TOKEN_BUDGET) lo = mid;
+    if (estimateTokens(full.slice(0, mid)) <= budget) lo = mid;
     else hi = mid;
   }
   return { text: full.slice(0, lo), truncated: true, kept: lo, total: full.length };
@@ -1834,6 +2012,7 @@ function buildApiMessages(userMessage) {
 // POST /v3/chat/completions with stream:true (OpenAI-compatible SSE). The server sends the
 // model's thinking in delta.reasoning_content (or delta.reasoning) and the answer in delta.content.
 async function streamChat(apiMessages, { signal, onReasoning, onContent }) {
+  const c = conn();   // captured now: the answer keeps going to this server even if the tab's model is changed meanwhile
   const body = {
     model: state.selectedModel,
     messages: [
@@ -1846,9 +2025,9 @@ async function streamChat(apiMessages, { signal, onReasoning, onContent }) {
     chat_template_kwargs: { enable_thinking: state.thinking }
   };
 
-  const res = await fetch(`${apiBase()}/chat/completions`, {
+  const res = await fetch(`${apiBase(c)}/chat/completions`, {
     method: "POST",
-    headers: authHeaders({ "Content-Type": "application/json" }),
+    headers: authHeaders({ "Content-Type": "application/json" }, c),
     body: JSON.stringify(body),
     signal
   });
@@ -2042,12 +2221,12 @@ async function runChat(displayText, apiMessages) {
 
 async function sendMessage() {
   if (state.abortController) return;
-  if (!state.serverUrl) {
+  if (!conn()) {
     await promptForServer(true);
-    if (!state.serverUrl) return;
-    await loadModels();
+    if (!conn()) return;
+    await loadAllModels();
   }
-  if (!state.selectedModel) {
+  if (!state.selectedModel || conn().status !== "ok") {
     const ok = await loadModels();
     if (!ok) return;
   }
@@ -2210,51 +2389,173 @@ async function clearConversation() {
   setStatus("ready", t("status-ready"));
 }
 
-async function loadModels() {
-  if (!state.serverUrl) {
-    state.models = [];
-    renderModelOptions();
-    setStatus("error", t("server-required"));
-    return false;
-  }
-
-  setStatus("loading", t("status-loading-models"));
-  // A prefix given in the address (or detected earlier) is used as is; otherwise try each one
-  const prefixes = state.apiPrefix ? [state.apiPrefix] : API_PREFIXES;
-  let models = null;
+// Ask one connection for its models. A prefix given in the address (or detected earlier) is used as
+// is; otherwise /v1 and /v3 are tried. vLLM reports max_model_len; Strata reports max_context on /health.
+async function loadModelsFor(c) {
+  c.status = "loading";
+  c.error = "";
+  const prefixes = c.apiPrefix ? [c.apiPrefix] : API_PREFIXES;
+  let found = null;
   let lastError = null;
   for (const prefix of prefixes) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), MODELS_TIMEOUT_MS);
     try {
-      const res = await fetch(`${state.serverUrl}${prefix}/models`, { signal: controller.signal, headers: authHeaders() });
-      if (res.status === 401 || res.status === 403) throw new Error(t("error-unauthorized"));
+      const res = await fetch(`${c.serverUrl}${prefix}/models`, { signal: controller.signal, headers: authHeaders({}, c) });
+      if (res.status === 401 || res.status === 403) { const e = new Error(t("error-unauthorized")); e.isAuth = true; throw e; }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      const ids = (data.data || []).map((m) => String(m?.id || "").trim()).filter(Boolean);
-      if (!ids.length) throw new Error(t("error-no-models"));
-      models = ids;
-      state.apiPrefix = prefix;  // remember which API version answered
+      const items = (data.data || [])
+        .map((m) => ({ id: String(m?.id || "").trim(), ctx: Number(m?.max_model_len) || 0 }))
+        .filter((m) => m.id);
+      if (!items.length) throw new Error(t("error-no-models"));
+      found = { items, prefix };
       break;
     } catch (err) {
-      if (!(lastError && lastError.isAuth)) lastError = err?.name === "AbortError" ? new Error("timeout") : err;
-      if (err?.message === t("error-unauthorized")) { err.isAuth = true; lastError = err; }
+      if (!lastError?.isAuth) lastError = err?.name === "AbortError" ? new Error("timeout") : err;
     } finally {
       clearTimeout(timer);
     }
   }
-  if (!models) {
-    state.models = [];
-    renderModelOptions();
-    setStatus("error", t("error-load-models") + (lastError?.message || String(lastError)));
+  if (!found) {
+    c.models = [];
+    c.modelInfo = {};
+    c.status = "error";
+    c.error = lastError?.message || String(lastError);
     return false;
   }
-  state.models = models;
+  c.apiPrefix = found.prefix;
+  c.models = found.items.map((m) => m.id);
+  c.modelInfo = {};
+  found.items.forEach((m) => { if (m.ctx) c.modelInfo[m.id] = m.ctx; });
+  c.status = "ok";
+  if (!Object.keys(c.modelInfo).length) await probeContextFromHealth(c);
+  return true;
+}
 
+async function probeContextFromHealth(c) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3000);
+  try {
+    const res = await fetch(`${c.serverUrl}/health`, { signal: controller.signal });
+    if (!res.ok) return;
+    const h = await res.json();
+    const ctx = Number(h.max_context) || 0;
+    if (ctx) c.models.forEach((id) => { if (!h.model || id === h.model || c.models.length === 1) c.modelInfo[id] = ctx; });
+  } catch (_) { /* optional information */ } finally {
+    clearTimeout(timer);
+  }
+}
+
+function refreshConnectionStatus() {
+  const c = conn();
+  if (!c) { setStatus("error", t("server-required")); return; }
+  if (c.status === "ok") setStatus("ready", t("status-connected", { model: shortModelName(state.selectedModel) }));
+  else if (c.status === "error") setStatus("error", `${connLabel(c)} — ${t("error-load-models")}${c.error}`);
+  else setStatus("loading", t("status-loading-models"));
+}
+
+// Every connection, in parallel: one server being down does not block the others.
+async function loadAllModels() {
+  if (!connections.length) { renderModelOptions(); setStatus("error", t("server-required")); return false; }
+  setStatus("loading", t("status-loading-models"));
+  await Promise.all(connections.map((c) => loadModelsFor(c)));
   renderModelOptions();
   await saveState();
-  setStatus("ready", t("status-connected", { model: shortModelName(state.selectedModel) }));
-  return true;
+  refreshConnectionStatus();
+  return conn()?.status === "ok";
+}
+
+// Only the active tab's connection (status-bar click, before sending a question).
+async function loadModels() {
+  const c = conn();
+  if (!c) { renderModelOptions(); setStatus("error", t("server-required")); return false; }
+  setStatus("loading", t("status-loading-models"));
+  const ok = await loadModelsFor(c);
+  renderModelOptions();
+  await saveState();
+  refreshConnectionStatus();
+  return ok;
+}
+
+// ── Model picker (status bar) ────────────────────────────────────────────────
+function formatContext(n) {
+  return n >= 1000 ? `${Math.round(n / 1024)}k` : String(n);
+}
+
+function renderModelPill() {
+  const c = conn();
+  UI.modelLabel.textContent = shortModelName(state.selectedModel) || t("model-none");
+  UI.modelBtn.title = c ? `${connLabel(c)} · ${state.selectedModel || ""}\n${t("model-tip")}` : t("model-tip");
+  UI.modelBtn.classList.toggle("off", !!c && c.status === "error");
+}
+
+function renderModelMenu() {
+  const menu = UI.modelMenu;
+  menu.innerHTML = "";
+  if (!connections.length) {
+    const empty = document.createElement("div");
+    empty.className = "model-empty";
+    empty.textContent = t("server-required");
+    menu.appendChild(empty);
+    return;
+  }
+  for (const c of connections) {
+    const group = document.createElement("div");
+    group.className = "model-group";
+    const head = document.createElement("div");
+    head.className = "model-group-head";
+    const dot = document.createElement("span");
+    dot.className = `model-dot ${c.status}`;
+    const name = document.createElement("span");
+    name.className = "model-group-name";
+    name.textContent = connLabel(c);
+    head.append(dot, name);
+    group.appendChild(head);
+    if (c.status === "error") {
+      const off = document.createElement("div");
+      off.className = "model-offline";
+      off.textContent = t("model-menu-offline", { error: c.error || "" });
+      group.appendChild(off);
+    }
+    for (const id of c.models) {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "model-item" + (c.id === state.connectionId && id === state.selectedModel ? " active" : "");
+      const ctx = contextTokensFor(c, id);
+      item.textContent = shortModelName(id) + (ctx ? `  ·  ${formatContext(ctx)}` : "");
+      item.addEventListener("click", () => pickModel(c, id));
+      group.appendChild(item);
+    }
+    menu.appendChild(group);
+  }
+}
+
+function closeModelMenu() {
+  UI.modelMenu.hidden = true;
+  UI.modelBtn.setAttribute("aria-expanded", "false");
+}
+
+async function openModelMenu() {
+  UI.modelMenu.hidden = false;
+  UI.modelBtn.setAttribute("aria-expanded", "true");
+  renderModelMenu();
+  // re-check every server so the list shows who is reachable right now
+  const pending = connections.map((c) => loadModelsFor(c));
+  renderModelMenu();
+  await Promise.all(pending);
+  renderModelOptions();
+  if (!UI.modelMenu.hidden) renderModelMenu();
+}
+
+async function pickModel(c, modelId) {
+  if (state.abortController) { setStatus("error", t("model-busy")); return; }
+  state.connectionId = c.id;
+  state.selectedModel = modelId;
+  closeModelMenu();
+  renderModelPill();
+  await saveState();
+  refreshConnectionStatus();
 }
 
 function openSavedPromptsModal() {
@@ -2394,7 +2695,7 @@ function buildSessionMarkdown() {
   const dateStr = new Date().toLocaleString();
   lines.push("# Chatter Remote Session\n");
   lines.push(`**Date**: ${dateStr}  `);
-  lines.push(`**Model**: ${state.selectedModel}  `);
+  lines.push(`**Model**: ${connLabel(conn())} · ${state.selectedModel}  `);
   if (state.pageContent) {
     lines.push(`**Page**: [${state.pageContent.title}](${state.pageContent.url})  `);
   }
@@ -2475,11 +2776,21 @@ function setupEventHandlers() {
   const openServerSettings = async () => {
     const updated = await promptForServer(false);
     if (updated) {
-      await loadModels();
+      await loadAllModels();
     }
   };
   UI.headerTitle.addEventListener("click", openServerSettings);
   UI.serverBtn.addEventListener("click", openServerSettings);
+
+  UI.modelBtn.addEventListener("click", () => {
+    if (UI.modelMenu.hidden) openModelMenu(); else closeModelMenu();
+  });
+  document.addEventListener("click", (e) => {
+    if (!UI.modelMenu.hidden && !e.target.closest("#modelMenu, #modelBtn")) closeModelMenu();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !UI.modelMenu.hidden) closeModelMenu();
+  });
 
   UI.thinkToggle.addEventListener("click", async () => {
     state.thinking = !state.thinking;
@@ -2605,14 +2916,14 @@ async function bootstrap() {
   setupLayoutResizers();
   checkForExtensionUpdate().catch(() => {});
 
-  if (!state.serverUrl) {
+  if (!connections.length) {
     setStatus("error", t("server-required"));
-    if (await promptForServer(true)) await loadModels();
+    if (await promptForServer(true)) await loadAllModels();
     return;
   }
 
   setStatus("ready", t("status-ready"));
-  await loadModels();
+  await loadAllModels();
 }
 
 bootstrap().catch((err) => {

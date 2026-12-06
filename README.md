@@ -1,12 +1,13 @@
 # Chatter Remote
 
-Chatter Remote is a Chrome extension for chatting with an LLM that runs on **your own server** (any OpenAI-compatible endpoint: [vLLM](https://docs.vllm.ai/), [OpenVINO Model Server](https://docs.openvino.ai/), …), from a side panel or floating popup. Answers stream in as they are generated. Nothing goes to a cloud service and no API key is needed.
+Chatter Remote is a Chrome extension for chatting with an LLM that runs on **your own server** (any OpenAI-compatible endpoint: [vLLM](https://docs.vllm.ai/), [OpenVINO Model Server](https://docs.openvino.ai/), …), from a side panel or floating popup. Answers stream in as they are generated. You can connect **several servers** and pick the model per conversation tab. Nothing goes to a cloud service.
 
 It is the self-hosted sibling of [Key Chatter](https://github.com/paulchi-intel/key-chatter) and shares its look and workflow, together with [voice-clone-remote](https://github.com/paulchi-intel/voice-clone-remote) and [speech-to-text-remote](https://github.com/paulchi-intel/speech-to-text-remote).
 
 ## Features
 
 - 💬 **Streaming chat** with the model, with a **Stop** button while it answers
+- 🔀 **Several LLM servers** at once (for example a vLLM gateway and a Strata server), each conversation tab keeps its own server + model; switch with the model button in the status bar
 - 🧠 **Thinking mode** switch — the model reasons before answering; the thought process is shown in a collapsible block
 - 🌐 **Webpage, clipboard and YouTube-transcript context** — load it, then ask questions
 - ⚡ **Quick questions** and reusable **saved prompts**
@@ -38,7 +39,17 @@ The thinking switch sends `chat_template_kwargs: {"enable_thinking": true|false}
 
 If the server already speaks plain HTTP with CORS, nothing needs installing on it.
 
-> **API key (optional).** If the server requires one, enter it in the ⚙ server settings; it is sent as `Authorization: Bearer <key>` and stored only in your browser (`chrome.storage`), never in this repository. Without a key the extension sends none, so keep keyless endpoints on a trusted network.
+> **API key (optional, per connection).** If a server requires one, enter it in that connection's row in the ⚙ dialog; it is sent as `Authorization: Bearer <key>` to that server only and stored only in your browser (`chrome.storage`), never in this repository. Without a key the extension sends none, so keep keyless endpoints on a trusted network.
+
+### Several connections
+
+Open **⚙** (status bar, or the title) to get the **LLM connections** dialog: one row per server with a name, the address, an optional API key and an optional context length (tokens). **Test** asks the server for its models without saving; **Save** keeps the list.
+
+- The **model button** in the status bar lists every connection with its models (and the context size when known) and a green / red dot for whether the server answered just now. Picking a model applies to the **current tab only**; a new tab starts with the model of the tab you were on.
+- A tab keeps its server and model when you switch tabs or reopen the panel. If its server is removed, the tab falls back to the first connection.
+- One server being down never blocks the others.
+- **Context length:** vLLM reports it (`max_model_len`) and Strata reports `max_context` on `/health`; otherwise enter it in the dialog. A loaded page may use half of the model's context (at most 24,000 tokens), so a model with a small context gets a shorter page.
+- A single server configured in an older version becomes the first connection automatically.
 
 ### Optional gateway (`server/`)
 
@@ -62,9 +73,9 @@ Then use `http://<SERVER_IP>:17496/v1` as the address. Note that this exposes th
 2. Extract it to a permanent folder.
 3. Open `chrome://extensions` and enable **Developer mode**.
 4. Select **Load unpacked** and choose the extracted folder.
-5. Click the Chatter Remote icon. On first run it asks for the **server address**, e.g. `http://<SERVER_IP>:17496/v1`, and connects. The address is stored only in your browser (`chrome.storage`), never in this repository.
+5. Click the Chatter Remote icon. On first run the **LLM connections** dialog opens: enter the address of a server, e.g. `http://<SERVER_IP>:17496/v1` (add more rows for more servers) and press **Save**. Addresses and keys are stored only in your browser (`chrome.storage`), never in this repository.
 
-Change the address later from the **⚙** button on the status bar, or by clicking the **Chatter Remote** title.
+Change the connections later from the **⚙** button on the status bar, or by clicking the **Chatter Remote** title.
 
 ## Use
 
@@ -95,7 +106,8 @@ The check reads the Release without logging in, so it works because this reposit
 
 | Symptom | Fix |
 |---|---|
-| "Set the server address first" | Click ⚙ (or the title) and enter the server address |
+| "Set the server address first" | Click ⚙ (or the title) and add a connection |
+| A server is red in the model list | It did not answer: check the address and the key; click the model button again to re-check every server |
 | "Failed to load models: …" | Check the container is running and `curl --noproxy '*' http://<SERVER_IP>:17496/v1/models` answers |
 | Works with curl but not from Chrome | Your PC's proxy may be intercepting the server address; add it to the proxy bypass list, or use an SSH tunnel (`ssh -L 17496:localhost:17496 <user>@<SERVER_IP>`) and set the address to `http://localhost:17496/v1` |
 | "(no answer)" message after a long thinking phase | The model used up its output length while thinking. Turn Thinking off or shorten the question |
